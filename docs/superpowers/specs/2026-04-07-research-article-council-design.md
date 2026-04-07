@@ -36,6 +36,7 @@ All LLM inference runs **locally via Ollama** (`http://localhost:11434`). No clo
 |------|--------|
 | `frontend/src/App.jsx` | Updated — mode toggle state, route to correct interface |
 | `frontend/src/components/ModeToggle.jsx` | New — Research Q&A / Article Review tab toggle |
+| `frontend/src/components/ModelSelector.jsx` | New — default model + per-role overrides + chairman model dropdowns, populated from `/api/ollama/models`, persisted in `localStorage` |
 | `frontend/src/components/ArticleInput.jsx` | New — paste area + file upload + focus instructions + subagent checkboxes + output generator buttons |
 | `frontend/src/components/ArticleStage0.jsx` | New — literature search results (10 papers) |
 | `frontend/src/components/ArticleStage1.jsx` | New — tabbed subagent reviews with severity ratings |
@@ -181,6 +182,15 @@ Max file size: 10MB. Returns plain text string. Uploaded via `POST /api/upload` 
 
 ## 8. Frontend UI
 
+### Model Selector
+A persistent panel (sidebar or settings drawer) lets the user:
+- See all available Ollama models (fetched live from `GET http://localhost:11434/api/tags`)
+- Set a **default model** used by all subagents
+- Override the model **per subagent role** individually (optional — collapses by default)
+- Set the **Chairman model** separately
+
+Model selection is stored in `localStorage` and sent with every pipeline request so the backend uses the user's chosen models instead of the config defaults.
+
 ### Mode Toggle
 Two tabs at the top of the app: **Research Q&A** | **Article Review**. Q&A mode renders the existing `ChatInterface`. Article mode renders the new `ArticleInput` + results panels.
 
@@ -218,8 +228,10 @@ User can cycle: Council rewrites → user edits → Council reviews again → re
 
 | Method | Path | Description |
 |--------|------|-------------|
+| `GET` | `/api/ollama/models` | List available Ollama models (proxies Ollama `/api/tags`) |
 | `POST` | `/api/upload` | Upload article file, returns extracted text |
-| `POST` | `/api/article/{conversation_id}/review/stream` | Run article pipeline, SSE stream |
+| `POST` | `/api/conversations/{conversation_id}/message/stream` | Q&A pipeline (existing, updated to accept `model_config`) |
+| `POST` | `/api/article/{conversation_id}/review/stream` | Article pipeline, SSE stream (accepts `model_config`) |
 | `POST` | `/api/article/{conversation_id}/output/{generator}` | Run a specific output generator |
 
 SSE event types for article stream:
@@ -235,19 +247,28 @@ SSE event types for article stream:
 
 ## 10. Configuration
 
-All Ollama model assignments live in `backend/config.py`:
+Model defaults live in `backend/config.py` as fallbacks only:
 
 ```python
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-
-# Default model for all roles (override per-role as needed)
 DEFAULT_MODEL = "llama3.2"
-
-# Chairman model (synthesizes final answer and rewrite)
 CHAIRMAN_MODEL = "llama3.2"
 ```
 
-Each subagent role can specify its own `model` field to use a different Ollama model if available.
+**User-selected models override config defaults at runtime.** The frontend sends a `model_config` object with every pipeline request:
+
+```json
+{
+  "default_model": "llama3.2",
+  "chairman_model": "mistral",
+  "role_overrides": {
+    "language_editor": "qwen2.5",
+    "statistical_reviewer": "deepseek-r1"
+  }
+}
+```
+
+The backend merges this with config defaults (request values take precedence). A new `GET /api/ollama/models` endpoint proxies `GET http://localhost:11434/api/tags` so the frontend can populate the model selector dropdowns without hardcoding model names.
 
 ---
 
