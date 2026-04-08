@@ -1,0 +1,30 @@
+/* frontend/src/components/ArticleStage3b.css */
+.stage3b { margin-bottom: 20px; }
+
+.stage3b-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.stage3b-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.stage3b-content {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px 20px;
+  background: #fffef5;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.stage3b-loading {
+  color: #999;
+  font-size: 13px;
+  font-style: italic;
+}

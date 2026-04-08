@@ -1,0 +1,67 @@
+/* frontend/src/components/ArticleOutput.css */
+.article-output { margin-bottom: 20px; }
+
+.article-output-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.output-generator-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.output-gen-btn {
+  padding: 8px 16px;
+  border: 1px solid #4a90e2;
+  border-radius: 6px;
+  background: white;
+  color: #4a90e2;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.output-gen-btn:hover { background: #e8f0fe; }
+.output-gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.output-gen-btn.loading { background: #e8f0fe; }
+
+.output-result {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: white;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.output-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #f5f5f5;
+  border-bottom: 1px solid #e0e0e0;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.output-result-body {
+  padding: 16px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.output-download-btn {
+  padding: 4px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.output-download-btn:hover { background: #f0f4ff; }

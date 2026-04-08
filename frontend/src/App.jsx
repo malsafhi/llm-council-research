@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import ChatInterface from './components/ChatInterface';
+import ArticleReview from './components/ArticleReview';
+import ModelSelector, { getStoredModelConfig } from './components/ModelSelector';
 import { api } from './api';
 import './App.css';
 
@@ -9,6 +11,7 @@ function App() {
   const [currentConversationId, setCurrentConversationId] = useState(null);
   const [currentConversation, setCurrentConversation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [mode, setMode] = useState('chat'); // 'chat' | 'article'
 
   // Load conversations on mount
   useEffect(() => {
@@ -90,7 +93,7 @@ function App() {
       }));
 
       // Send message with streaming
-      await api.sendMessageStream(currentConversationId, content, (eventType, event) => {
+      await api.sendMessageStream(currentConversationId, content, getStoredModelConfig(), (eventType, event) => {
         switch (eventType) {
           case 'stage1_start':
             setCurrentConversation((prev) => {
@@ -183,17 +186,40 @@ function App() {
 
   return (
     <div className="app">
-      <Sidebar
-        conversations={conversations}
-        currentConversationId={currentConversationId}
-        onSelectConversation={handleSelectConversation}
-        onNewConversation={handleNewConversation}
-      />
-      <ChatInterface
-        conversation={currentConversation}
-        onSendMessage={handleSendMessage}
-        isLoading={isLoading}
-      />
+      <div className="app-sidebar">
+        <ModelSelector />
+        <div className="mode-toggle">
+          <button
+            className={`mode-btn ${mode === 'chat' ? 'active' : ''}`}
+            onClick={() => setMode('chat')}
+          >
+            💬 Chat
+          </button>
+          <button
+            className={`mode-btn ${mode === 'article' ? 'active' : ''}`}
+            onClick={() => setMode('article')}
+          >
+            📄 Article Review
+          </button>
+        </div>
+        <Sidebar
+          conversations={conversations}
+          currentConversationId={currentConversationId}
+          onSelectConversation={handleSelectConversation}
+          onNewConversation={handleNewConversation}
+        />
+      </div>
+      <div className="app-main">
+        {mode === 'chat' ? (
+          <ChatInterface
+            conversation={currentConversation}
+            onSendMessage={handleSendMessage}
+            isLoading={isLoading}
+          />
+        ) : (
+          <ArticleReview />
+        )}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,84 @@
+/* frontend/src/components/ArticleStage1.css */
+.stage1 { margin-bottom: 20px; }
+
+.stage1-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 10px;
+}
+
+.stage1-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.stage1-tab {
+  padding: 5px 12px;
+  border: 1px solid #ddd;
+  border-radius: 16px;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+
+.stage1-tab:hover { background: #f0f4ff; }
+.stage1-tab.active { background: #4a90e2; color: white; border-color: #4a90e2; }
+
+.severity-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 8px;
+  text-transform: uppercase;
+}
+
+.severity-critical { background: #fde8e8; color: #c0392b; }
+.severity-high     { background: #fef3cd; color: #d68910; }
+.severity-medium   { background: #e8f4f8; color: #2980b9; }
+.severity-low      { background: #eafaf1; color: #27ae60; }
+
+.stage1-content {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+  background: white;
+}
+
+.stage1-section { margin-bottom: 14px; }
+
+.stage1-section h4 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #777;
+  margin: 0 0 6px 0;
+}
+
+.stage1-section p {
+  font-size: 13px;
+  color: #333;
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.stage1-loading {
+  color: #999;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.stage1-progress {
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 8px;
+}

@@ -2,22 +2,28 @@
 
 ![llmcouncil](header.jpg)
 
-The idea of this repo is that instead of asking a question to your favorite LLM provider (e.g. OpenAI GPT 5.1, Google Gemini 3.0 Pro, Anthropic Claude Sonnet 4.5, xAI Grok 4, eg.c), you can group them into your "LLM Council". This repo is a simple, local web app that essentially looks like ChatGPT except it uses OpenRouter to send your query to multiple LLMs, it then asks them to review and rank each other's work, and finally a Chairman LLM produces the final response.
+The idea of this repo is that instead of asking a question to your favorite LLM provider, you can group them into your "LLM Council". This repo is a simple, local web app that uses multiple LLMs to collaboratively answer questions, review each other's work, and synthesize a final high-quality response.
 
-In a bit more detail, here is what happens when you submit a query:
+## Two Operation Modes
 
-1. **Stage 1: First opinions**. The user query is given to all LLMs individually, and the responses are collected. The individual responses are shown in a "tab view", so that the user can inspect them all one by one.
-2. **Stage 2: Review**. Each individual LLM is given the responses of the other LLMs. Under the hood, the LLM identities are anonymized so that the LLM can't play favorites when judging their outputs. The LLM is asked to rank them in accuracy and insight.
-3. **Stage 3: Final response**. The designated Chairman of the LLM Council takes all of the model's responses and compiles them into a single final answer that is presented to the user.
+### 1. Research Q&A Mode (Standard)
+The classic 3-stage pipeline for general queries:
+- **Stage 1: First opinions**: All council LLMs provide individual responses.
+- **Stage 2: Review**: LLMs anonymously rank each other's responses based on accuracy and insight.
+- **Stage 3: Final response**: A designated Chairman synthesizes all inputs into a single final answer.
 
-## Vibe Code Alert
-
-This project was 99% vibe coded as a fun Saturday hack because I wanted to explore and evaluate a number of LLMs side by side in the process of [reading books together with LLMs](https://x.com/karpathy/status/1990577951671509438). It's nice and useful to see multiple responses side by side, and also the cross-opinions of all LLMs on each other's outputs. I'm not going to support it in any way, it's provided here as is for other people's inspiration and I don't intend to improve it. Code is ephemeral now and libraries are over, ask your LLM to change it in whatever way you like.
+### 2. Research Article Review Mode (Specialized)
+A comprehensive 5-stage pipeline designed for academic and scientific papers:
+- **Stage 0: Literature Lookup**: Automatically searches Semantic Scholar and arXiv for related papers.
+- **Stage 1: Parallel Expert Reviews**: Multiple specialized subagents (e.g., Methodology Reviewer, Statistical Reviewer) provide structured critiques.
+- **Stage 2: Peer Ranking**: Experts rank each other's reviews to find the most critical insights.
+- **Stage 3a: Revised Article**: The Chairman rewrites the entire article, incorporating all valid suggestions.
+- **Stage 3b: Review Report**: The Chairman provides a structured report explaining what was changed and why.
+- **Output Generators**: Post-pipeline tools to transform the result into Grants, Slides, Clinical Reports, or Market Research.
 
 ## Setup
 
 ### 1. Install Dependencies
-
 The project uses [uv](https://docs.astral.sh/uv/) for project management.
 
 **Backend:**
@@ -32,30 +38,14 @@ npm install
 cd ..
 ```
 
-### 2. Configure API Key
-
-Create a `.env` file in the project root:
-
-```bash
-OPENROUTER_API_KEY=sk-or-v1-...
-```
-
-Get your API key at [openrouter.ai](https://openrouter.ai/). Make sure to purchase the credits you need, or sign up for automatic top up.
+### 2. Configure Local LLMs (Ollama)
+This project is designed to run **locally via Ollama**. 
+1. Install [Ollama](https://ollama.com/).
+2. Pull the models you wish to use (e.g., `ollama pull llama3.2`).
+3. The app will automatically discover your available models via `http://localhost:11434`.
 
 ### 3. Configure Models (Optional)
-
-Edit `backend/config.py` to customize the council:
-
-```python
-COUNCIL_MODELS = [
-    "openai/gpt-5.1",
-    "google/gemini-3-pro-preview",
-    "anthropic/claude-sonnet-4.5",
-    "x-ai/grok-4",
-]
-
-CHAIRMAN_MODEL = "google/gemini-3-pro-preview"
-```
+You can set default models and per-role overrides directly in the **Model Settings** panel within the app UI. These are persisted in your browser's `localStorage`.
 
 ## Running the Application
 
@@ -65,7 +55,6 @@ CHAIRMAN_MODEL = "google/gemini-3-pro-preview"
 ```
 
 **Option 2: Run manually**
-
 Terminal 1 (Backend):
 ```bash
 uv run python -m backend.main
@@ -81,7 +70,7 @@ Then open http://localhost:5173 in your browser.
 
 ## Tech Stack
 
-- **Backend:** FastAPI (Python 3.10+), async httpx, OpenRouter API
-- **Frontend:** React + Vite, react-markdown for rendering
+- **Backend:** FastAPI (Python 3.10+), async httpx, Ollama API
+- **Frontend:** React + Vite, react-markdown, diff-match-patch
 - **Storage:** JSON files in `data/conversations/`
 - **Package Management:** uv for Python, npm for JavaScript

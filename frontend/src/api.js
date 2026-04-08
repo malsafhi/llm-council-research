@@ -1,115 +1,137 @@
-/**
- * API client for the LLM Council backend.
- */
-
-const API_BASE = 'http://localhost:8001';
+const BASE_URL = 'http://localhost:8001';
 
 export const api = {
-  /**
-   * List all conversations.
-   */
   async listConversations() {
-    const response = await fetch(`${API_BASE}/api/conversations`);
-    if (!response.ok) {
-      throw new Error('Failed to list conversations');
-    }
-    return response.json();
+    const res = await fetch(`${BASE_URL}/api/conversations`);
+    if (!res.ok) throw new Error('Failed to list conversations');
+    return res.json();
   },
 
-  /**
-   * Create a new conversation.
-   */
   async createConversation() {
-    const response = await fetch(`${API_BASE}/api/conversations`, {
+    const res = await fetch(`${BASE_URL}/api/conversations`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),
     });
-    if (!response.ok) {
-      throw new Error('Failed to create conversation');
-    }
-    return response.json();
+    if (!res.ok) throw new Error('Failed to create conversation');
+    return res.json();
   },
 
-  /**
-   * Get a specific conversation.
-   */
-  async getConversation(conversationId) {
-    const response = await fetch(
-      `${API_BASE}/api/conversations/${conversationId}`
-    );
-    if (!response.ok) {
-      throw new Error('Failed to get conversation');
-    }
-    return response.json();
+  async getConversation(id) {
+    const res = await fetch(`${BASE_URL}/api/conversations/${id}`);
+    if (!res.ok) throw new Error('Failed to get conversation');
+    return res.json();
   },
 
-  /**
-   * Send a message in a conversation.
-   */
-  async sendMessage(conversationId, content) {
-    const response = await fetch(
-      `${API_BASE}/api/conversations/${conversationId}/message`,
+  async getModels() {
+    try {
+      const res = await fetch(`${BASE_URL}/api/ollama/models`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return data.models || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async sendMessageStream(conversationId, content, modelConfigData, onEvent) {
+    const res = await fetch(
+      `${BASE_URL}/api/conversations/${conversationId}/message/stream`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ content }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, model_config_data: modelConfigData }),
       }
     );
-    if (!response.ok) {
-      throw new Error('Failed to send message');
-    }
-    return response.json();
-  },
+    if (!res.ok) throw new Error('Failed to send message');
 
-  /**
-   * Send a message and receive streaming updates.
-   * @param {string} conversationId - The conversation ID
-   * @param {string} content - The message content
-   * @param {function} onEvent - Callback function for each event: (eventType, data) => void
-   * @returns {Promise<void>}
-   */
-  async sendMessageStream(conversationId, content, onEvent) {
-    const response = await fetch(
-      `${API_BASE}/api/conversations/${conversationId}/message/stream`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ content }),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error('Failed to send message');
-    }
-
-    const reader = response.body.getReader();
+    const reader = res.body.getReader();
     const decoder = new TextDecoder();
+    let buffer = '';
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-
-      const chunk = decoder.decode(value);
-      const lines = chunk.split('\n');
-
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
       for (const line of lines) {
         if (line.startsWith('data: ')) {
-          const data = line.slice(6);
           try {
-            const event = JSON.parse(data);
+            const event = JSON.parse(line.slice(6));
             onEvent(event.type, event);
-          } catch (e) {
-            console.error('Failed to parse SSE event:', e);
+          } catch {
+            // skip malformed lines
           }
         }
       }
     }
+  },
+
+  async uploadArticle(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${BASE_URL}/api/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Upload failed');
+    }
+    return res.json(); // { text, filename, char_count }
+  },
+
+  async sendArticleStream(conversationId, payload, onEvent) {
+    // payload: { article_text, focus_instructions, selected_tier2_ids, model_config_data }
+    const res = await fetch(
+      `${BASE_URL}/api/article/${conversationId}/review/stream`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+    if (!res.ok) throw new Error('Article review request failed');
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try {
+            const event = JSON.parse(line.slice(6));
+            onEvent(event.type, event);
+          } catch {
+            // skip malformed
+          }
+        }
+      }
+    }
+  },
+
+  async runOutputGenerator(conversationId, generatorId, articleText, rewrittenText, modelConfigData) {
+    const res = await fetch(
+      `${BASE_URL}/api/article/${conversationId}/output/${generatorId}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          article_text: articleText,
+          focus_instructions: rewrittenText,
+          selected_tier2_ids: [],
+          model_config_data: modelConfigData,
+        }),
+      }
+    );
+    if (!res.ok) throw new Error(`Output generator ${generatorId} failed`);
+    return res.json(); // { generator_id, content }
   },
 };

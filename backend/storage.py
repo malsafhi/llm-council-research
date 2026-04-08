@@ -2,10 +2,13 @@
 
 import json
 import os
+import re as _re
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 from .config import DATA_DIR
+
+_SAFE_ID = _re.compile(r'^[a-f0-9\-]{1,64}$')
 
 
 def ensure_data_dir():
@@ -15,7 +18,12 @@ def ensure_data_dir():
 
 def get_conversation_path(conversation_id: str) -> str:
     """Get the file path for a conversation."""
-    return os.path.join(DATA_DIR, f"{conversation_id}.json")
+    if not _SAFE_ID.match(conversation_id):
+        raise ValueError(f"Invalid conversation_id: {conversation_id!r}")
+    path = os.path.realpath(os.path.join(DATA_DIR, f"{conversation_id}.json"))
+    if not path.startswith(os.path.realpath(DATA_DIR)):
+        raise ValueError("Path traversal detected")
+    return path
 
 
 def create_conversation(conversation_id: str) -> Dict[str, Any]:
@@ -153,6 +161,33 @@ def add_assistant_message(
         "stage3": stage3
     })
 
+    save_conversation(conversation)
+
+
+def add_article_message(
+    conversation_id: str,
+    article_text: str,
+    stage0: list,
+    stage1: list,
+    stage2: list,
+    stage3a: str,
+    stage3b: str,
+) -> None:
+    """Store a complete article review result as an assistant message."""
+    conversation = get_conversation(conversation_id)
+    if conversation is None:
+        return
+
+    conversation["messages"].append({
+        "role": "assistant",
+        "type": "article_review",
+        "article_text": article_text[:500] + "..." if len(article_text) > 500 else article_text,
+        "stage0": stage0,
+        "stage1": stage1,
+        "stage2": stage2,
+        "stage3a": stage3a,
+        "stage3b": stage3b,
+    })
     save_conversation(conversation)
 
 
